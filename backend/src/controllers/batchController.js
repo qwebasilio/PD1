@@ -24,8 +24,8 @@ export async function getBatchById(req, res) {
 }
 export async function createBatch(req, res) {
     try {
-        const {title, content} = req.body
-        const batch = new Batch({ title, content });
+        const {title, content, seedType, numberOfOutputs} = req.body
+        const batch = new Batch({ title, content, seedType, numberOfOutputs });
 
         const savedBatch = await batch.save();
         res.status(201).json(savedBatch);
@@ -37,10 +37,11 @@ export async function createBatch(req, res) {
 
 export async function updateBatch(req, res) {
     try {
-        const {title, content} = req.body;
+        // Only allow updating title and content. seedType and numberOfOutputs are immutable after creation.
+        const { title, content } = req.body;
         const updatedBatch = await Batch.findByIdAndUpdate(
-            req.params.id, 
-            {title, content}, 
+            req.params.id,
+            { title, content },
             { new: true }
         );
 

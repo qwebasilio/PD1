@@ -3,6 +3,7 @@ import { useNavigate, useParams, Link } from "react-router";
 import { LoaderIcon } from "lucide-react";
 import { ArrowLeftIcon, Trash2Icon } from "lucide-react";
 import api from "../lib/axios";
+import { dynamicProgress, getStartedAt, isBatchComplete } from "../lib/utils";
 import toast from "react-hot-toast";
 
 const BatchDetailPage = () => {
@@ -63,6 +64,19 @@ const BatchDetailPage = () => {
     }
   };
 
+  // compute outputCount (support both schemas) - safe defaults while loading
+  const outputCount = (batch && (batch.outputCount ?? batch.numberOfOutputs)) ?? 1;
+
+  const startedAt = batch ? (getStartedAt(batch._id) || null) : null;
+  const [progress, setProgress] = useState(() => dynamicProgress({ startTime: startedAt, numberOfOutputs: outputCount }));
+
+  useEffect(() => {
+    const id = setInterval(() => {
+      setProgress(dynamicProgress({ startTime: startedAt, numberOfOutputs: outputCount }));
+    }, 1000);
+    return () => clearInterval(id);
+  }, [startedAt, outputCount]);
+
   if (loading) {
     return (
       <div className="min-h-screen bg-base-200 flex items-center justify-center">
@@ -83,14 +97,44 @@ const BatchDetailPage = () => {
             <button
               onClick={handleDelete}
               className="btn btn-error btn-outline"
+              disabled={!!startedAt && !isBatchComplete({ startTime: startedAt, numberOfOutputs: outputCount })}
             >
               <Trash2Icon className="h-5 w-5" />
               Delete
             </button>
           </div>
 
+          <div className="mb-4">
+            <div className="w-full bg-gray-200 h-3 rounded overflow-hidden">
+              <div className="bg-primary h-3 transition-all duration-500" style={{ width: `${progress}%` }} />
+            </div>
+            <div className="flex items-center justify-between mt-2">
+              <div className="text-sm text-base-content/60">{progress}% complete</div>
+              {startedAt ? (
+                <span className="badge badge-success">
+                  {isBatchComplete({ startTime: startedAt, numberOfOutputs: outputCount }) ? "Complete" : "Started"}
+                </span>
+              ) : null}
+            </div>
+          </div>
+
           <div className="card bg-base-100">
             <div className="card-body">
+              <div className="grid grid-cols-2 gap-4 mb-4">
+                <div className="form-control">
+                  <label className="label">
+                    <span className="label-text">Seed Type</span>
+                  </label>
+                  <div className="input input-bordered p-3">{batch.seedType}</div>
+                </div>
+                <div className="form-control">
+                  <label className="label">
+                    <span className="label-text">Number of Outputs</span>
+                  </label>
+                  <div className="input input-bordered p-3">{outputCount}</div>
+                </div>
+              </div>
+
               <div className="form-control mb-4">
                 <label className="label">
                   <span className="label-text">Title</span>
@@ -103,6 +147,7 @@ const BatchDetailPage = () => {
                   onChange={(e) =>
                     setBatch({ ...batch, title: e.target.value })
                   }
+                  readOnly={!!startedAt}
                 />
               </div>
 
@@ -117,17 +162,20 @@ const BatchDetailPage = () => {
                   onChange={(e) =>
                     setBatch({ ...batch, content: e.target.value })
                   }
+                  readOnly={!!startedAt}
                 />
               </div>
 
               <div className="card-actions justify-end">
-                <button
-                  className="btn btn-primary"
-                  disabled={saving}
-                  onClick={handleSave}
-                >
-                  {saving ? "Saving..." : "Save Changes"}
-                </button>
+                {!startedAt && (
+                  <button
+                    className="btn btn-primary"
+                    disabled={saving}
+                    onClick={handleSave}
+                  >
+                    {saving ? "Saving..." : "Save Changes"}
+                  </button>
+                )}
               </div>
             </div>
           </div>

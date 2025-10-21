@@ -7,13 +7,15 @@ import api from '../lib/axios'
 const CreatePage = () => {
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
+  const [seedType, setSeedType] = useState("Lettuce Type 1");
+  const [numberOfOutputs, setNumberOfOutputs] = useState(1);
   const [loading, setLoading] = useState(false);
 
   const navigate = useNavigate()
 
   const handleSubmit = async (e) => {
     e.preventDefault(); 
-    if (!title.trim() || !content.trim()) {
+    if (!title.trim() || !content.trim() || !seedType || !numberOfOutputs) {
       toast.error("All fields are required", {
         duration: 3000,
       });
@@ -24,6 +26,8 @@ const CreatePage = () => {
       await api.post("/batch", {
         title,
         content
+        ,seedType,
+        numberOfOutputs
       });
       toast.success("Created Successfully")
       navigate("/")
@@ -74,6 +78,34 @@ const CreatePage = () => {
                   className='textarea textarea-bordered h-32'
                   value={content}
                   onChange={(e) => setContent(e.target.value)}
+                  />
+                </div>
+
+                <div className='form-control mb-4'>
+                  <label className='label'>
+                    <span className='label-text'>Seed Type</span>
+                  </label>
+                  <select
+                    className='select select-bordered'
+                    value={seedType}
+                    onChange={(e) => setSeedType(e.target.value)}
+                  >
+                    <option>Lettuce Type 1</option>
+                    <option>Lettuce Type 2</option>
+                    <option>Lettuce Type 3</option>
+                  </select>
+                </div>
+
+                <div className='form-control mb-4'>
+                  <label className='label'>
+                    <span className='label-text'>Number of Outputs</span>
+                  </label>
+                  <input
+                    type='number'
+                    min={1}
+                    className='input input-bordered'
+                    value={numberOfOutputs}
+                    onChange={(e) => setNumberOfOutputs(Number(e.target.value))}
                   />
                 </div>
 
